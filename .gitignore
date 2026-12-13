@@ -1,0 +1,4 @@
+dados_admin/
+*.sqlite
+*.sqlite-*
+*.bak*
