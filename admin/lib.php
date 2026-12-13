@@ -74,21 +74,32 @@ function ir(string $q, string $msg = ''): never {
 
 /* ---------- Usuários (arquivo do Authelia) ---------- */
 function usuarios_ler(): array {
-    $u = []; $atual = null;
+    /* Aceita o formato gravado pelo painel (2/4 espaços) e o reescrito pelo Authelia (4/8 espaços, campos extras, listas em bloco). */
+    $u = []; $atual = null; $indUser = null; $lista = null;
     if (!is_readable(USERS_YML)) return $u;
     foreach (file(USERS_YML, FILE_IGNORE_NEW_LINES) as $l) {
-        if (preg_match('/^  ([a-z0-9._-]+):\s*$/i', $l, $m)) {
-            $atual = $m[1]; $u[$atual] = ['displayname' => '', 'email' => '', 'password' => '', 'groups' => [], 'disabled' => false];
-        } elseif ($atual && preg_match('/^    (displayname|email|password|groups|disabled):\s*(.*)$/', $l, $m)) {
-            $v = trim($m[2]);
-            if ($m[1] === 'groups') {
-                $v = trim($v, '[] ');
-                $u[$atual]['groups'] = $v === '' ? [] : array_map(fn($g) => trim($g, " \"'"), explode(',', $v));
-            } elseif ($m[1] === 'disabled') {
-                $u[$atual]['disabled'] = strtolower($v) === 'true';
-            } else {
-                $u[$atual][$m[1]] = stripcslashes(trim($v, '"\''));
-            }
+        if (trim($l) === '' || preg_match('/^\s*#/', $l)) continue;
+        $ind = strlen($l) - strlen(ltrim($l, ' '));
+        if ($ind === 0) { $atual = null; $lista = null; continue; }              // "users:"
+        if ($indUser === null) $indUser = $ind;
+        if ($ind === $indUser && preg_match('/^\s+([A-Za-z0-9._@-]+):\s*$/', $l, $m)) {
+            $atual = $m[1]; $lista = null;
+            $u[$atual] = ['displayname' => '', 'email' => '', 'password' => '', 'groups' => [], 'disabled' => false];
+            continue;
+        }
+        if (!$atual || $ind <= $indUser) continue;
+        if ($lista && preg_match('/^\s+-\s*(.+)$/', $l, $m)) { $u[$atual][$lista][] = trim($m[1], " \"'"); continue; }
+        $lista = null;
+        if (!preg_match('/^\s+([a-z_]+):\s*(.*)$/', $l, $m)) continue;
+        [$k, $v] = [$m[1], trim($m[2])];
+        if ($k === 'groups') {
+            if ($v === '') { $lista = 'groups'; continue; }
+            $v = trim($v, '[] ');
+            $u[$atual]['groups'] = $v === '' ? [] : array_map(fn($g) => trim($g, " \"'"), explode(',', $v));
+        } elseif ($k === 'disabled') {
+            $u[$atual]['disabled'] = strtolower($v) === 'true';
+        } elseif (in_array($k, ['displayname', 'email', 'password'], true)) {
+            $u[$atual][$k] = (str_starts_with($v, '"') ? stripcslashes(substr($v, 1, -1)) : trim($v, "'"));
         }
     }
     return $u;
