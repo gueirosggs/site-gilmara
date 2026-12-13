@@ -2,3 +2,7 @@ dados_admin/
 *.sqlite
 *.sqlite-*
 *.bak*
+.env
+*.env
+*.pem
+*.key
