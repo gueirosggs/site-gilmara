@@ -3,7 +3,7 @@
 | Parte | Onde roda | O que é |
 |---|---|---|
 | `public/` | contêiner `site-gilmara` (nginx 1.27) | site institucional estático |
-| `admin/` | contêiner `gilmara-admin` (imagem `gg-php:8.3`) | painel: Painel, Clientes, Usuários, Conteúdo do site, Evolução |
+| `admin/` | contêiner `gilmara-admin` (imagem `gg-php:8.3`) | painel: Painel, Clientes (com importação do pedido do site), Assistente IA, Ambientes prontos, Conteúdo do site, Evolução, Usuários, Configurações, Sistema |
 | login | contêiner `authelia` | login, senha, recuperação por e-mail (protege site e painel) |
 
 Endereços: site `https://gilmararossetto.ggconsultoria.org/` · painel `https://gilmararossetto.ggconsultoria.org/admin/` · login `https://auth.ggconsultoria.org/`

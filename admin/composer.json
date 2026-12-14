@@ -1,0 +1,10 @@
+{
+    "name": "gilmara/painel",
+    "description": "Painel administrativo do site Gilmara Rossetto",
+    "require": {
+        "php": ">=8.2",
+        "anthropic-ai/sdk": "^1.20",
+        "guzzlehttp/guzzle": "^7"
+    },
+    "config": { "optimize-autoloader": true }
+}

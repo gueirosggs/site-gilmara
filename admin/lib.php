@@ -7,7 +7,7 @@ define('SITE_DIR', getenv('SITE_DIR') ?: '/var/www/site');
 define('USERS_YML', getenv('USERS_YML') ?: '/authelia/users.yml');
 define('GRUPO_ADMIN', getenv('GRUPO_ADMIN') ?: 'admins');
 const STATUS = ['Lead', 'Proposta', 'Ativo', 'Concluído', 'Inativo'];
-const ORIGENS = ['Indicação', 'Site', 'Redes sociais', 'Evento', 'Outro'];
+const ORIGENS = ['Indicação', 'Site', 'Formulário do site', 'Instagram', 'WhatsApp', 'Redes sociais', 'Evento', 'Outro'];
 const TIPOS_ATEND = ['Reunião', 'Ligação', 'E-mail', 'WhatsApp', 'Entrega', 'Visita', 'Outro'];
 const ARQ_EDITAVEIS = '/^(?:[a-z0-9-]+\.html|css\/[a-z0-9-]+\.css|js\/[a-z0-9-]+\.js|robots\.txt)$/';
 

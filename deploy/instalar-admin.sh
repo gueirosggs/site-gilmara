@@ -27,11 +27,20 @@ grep -q 'watch: true' $A/configuration.yml || sed -i 's|file: {path: /config/use
 grep -n 'users.yml' $A/configuration.yml
 docker restart authelia >/dev/null; sleep 6; docker logs --tail 2 authelia
 
-echo "== 4. Contêiner gilmara-admin"
+echo "== 4a. SDK da Anthropic (Assistente IA) em admin/vendor, versões travadas no composer.lock"
+docker run --rm -v $R/admin:/app -w /app composer:2 install --no-dev --no-interaction --no-progress -q --ignore-platform-reqs \
+  && chmod -R a+rX $R/admin/vendor && echo "sdk ok" || echo "SDK NAO INSTALADO (o painel funciona; só o Assistente IA fica desligado)"
+
+echo "== 4b. Pasta de segredos (a chave da API fica em segredos/anthropic_api_key, dono www-data, modo 400)"
+mkdir -p $R/segredos; chmod 700 $R/segredos; chown 33:33 $R/segredos
+[ -s $R/segredos/anthropic_api_key ] && echo "chave presente" || echo "chave ausente (Assistente IA desligado até cadastrar)"
+
+echo "== 4c. Contêiner gilmara-admin"
 docker rm -f gilmara-admin >/dev/null 2>&1
 docker run -d --name gilmara-admin --restart unless-stopped --network borda \
   -v $R/admin:/var/www/html:ro -v $R/dados_admin:/var/www/dados_admin \
-  -v $R/public:/var/www/site -v $A/users.yml:/authelia/users.yml gg-php:8.3 >/dev/null && echo "contêiner ok"
+  -v $R/public:/var/www/site -v $A/users.yml:/authelia/users.yml \
+  -v $R/segredos:/run/segredos:ro gg-php:8.3 >/dev/null && echo "contêiner ok"
 
 echo "== 5. Rota /admin no Caddy (backup + validação + restauração automática)"
 if ! grep -q 'gilmara-admin' $C; then

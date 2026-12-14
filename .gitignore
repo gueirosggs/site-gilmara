@@ -6,3 +6,5 @@ dados_admin/
 *.env
 *.pem
 *.key
+admin/vendor/
+segredos/

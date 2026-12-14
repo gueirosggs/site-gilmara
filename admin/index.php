@@ -1,9 +1,12 @@
 <?php
 declare(strict_types=1);
 require __DIR__ . '/lib.php';
+require __DIR__ . '/modulos.php';
+require __DIR__ . '/kits.php';
 
 iniciar_sessao();
 $USUARIO = exigir_admin();
+modulos_tabelas();
 $p = $_GET['p'] ?? 'painel';
 $post = $_SERVER['REQUEST_METHOD'] === 'POST';
 if ($post) exigir_csrf();
@@ -11,9 +14,15 @@ if ($post) exigir_csrf();
 /* ================= AÇÕES (POST) ================= */
 try {
 if ($post) switch ($p) {
+case 'kit': case 'kit_modelo': case 'kit_item': case 'kit_item_excluir': case 'kit_excluir':
+    kits_acao($p);
+    break;
+case 'config': case 'paleta': case 'substituir': case 'importar_pedido': case 'ia':
+    require __DIR__ . '/acoes_modulos.php';
+    break;
 case 'cliente':
     $campos = ['nome','documento','segmento','porte','responsavel','telefone','email','cidade','uf','status','origem',
-               'valor_proposta','valor_contrato','servico','inicio','fim','proximos_passos'];
+               'valor_proposta','valor_contrato','servico','inicio','fim','proximos_passos','briefing','investimento'];
     $v = [];
     foreach ($campos as $c) { $x = trim((string)($_POST[$c] ?? '')); $v[$c] = $x === '' ? null : $x; }
     foreach (['valor_proposta','valor_contrato'] as $c)
@@ -48,7 +57,7 @@ case 'atendimento':
     $cid = (int)$_POST['cliente_id'];
     $anexo = null;
     if (!empty($_FILES['anexo']['name']) && $_FILES['anexo']['error'] === UPLOAD_ERR_OK) {
-        if ($_FILES['anexo']['size'] > 15 * 1024 * 1024) ir("p=cliente&id=$cid", 'Anexo acima de 15 MB.');
+        if ($_FILES['anexo']['size'] > (int)cfg('anexo_mb') * 1024 * 1024) ir("p=cliente&id=$cid", 'Anexo acima de ' . cfg('anexo_mb') . ' MB.');
         $anexo = bin2hex(random_bytes(6)) . '_' . preg_replace('/[^A-Za-z0-9._-]/', '_', basename($_FILES['anexo']['name']));
         move_uploaded_file($_FILES['anexo']['tmp_name'], DADOS . '/anexos/' . $anexo);
     }
@@ -67,8 +76,8 @@ case 'usuario':
     $email = trim((string)$_POST['email']);
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) ir('p=usuarios&u=' . urlencode($nome), 'E-mail inválido.');
     $senha = (string)($_POST['senha'] ?? '');
-    if ($novo && strlen($senha) < 10) ir('p=usuarios', 'Senha de pelo menos 10 caracteres para usuário novo.');
-    if ($senha !== '' && strlen($senha) < 10) ir('p=usuarios&u=' . urlencode($nome), 'Senha de pelo menos 10 caracteres.');
+    if ($novo && strlen($senha) < (int)cfg('senha_min')) ir('p=usuarios', 'Senha de pelo menos ' . cfg('senha_min') . ' caracteres para usuário novo.');
+    if ($senha !== '' && strlen($senha) < (int)cfg('senha_min')) ir('p=usuarios&u=' . urlencode($nome), 'Senha de pelo menos ' . cfg('senha_min') . ' caracteres.');
     $d = $us[$nome] ?? ['password' => '', 'groups' => [], 'disabled' => false];
     $d['displayname'] = trim((string)$_POST['displayname']) ?: $nome;
     $d['email'] = $email;
@@ -125,6 +134,8 @@ case 'imagem':
     header('Location: /admin/?p=' . urlencode($p), true, 303); exit;
 }
 
+if ($p === 'copia') baixar_copia();
+
 /* Download de anexo */
 if ($p === 'anexo') {
     $a = db()->prepare('SELECT anexo FROM atendimentos WHERE id=?'); $a->execute([(int)($_GET['id'] ?? 0)]);
@@ -138,31 +149,37 @@ if ($p === 'anexo') {
 
 /* ================= TELAS ================= */
 $flash = $_SESSION['flash'] ?? ''; unset($_SESSION['flash']);
-$menu = ['painel' => 'Painel', 'clientes' => 'Clientes', 'usuarios' => 'Usuários', 'site' => 'Conteúdo do site', 'evolucao' => 'Evolução'];
-$ativo = ['cliente' => 'clientes', 'arquivo' => 'site', 'versao' => 'evolucao'][$p] ?? $p;
+$menu = ['painel' => 'Painel', 'clientes' => 'Clientes', 'ia' => 'Assistente IA', 'kits' => 'Ambientes prontos', 'site' => 'Conteúdo do site', 'evolucao' => 'Evolução', 'usuarios' => 'Usuários', 'config' => 'Configurações', 'sistema' => 'Sistema'];
+$ativo = ['cliente' => 'clientes', 'importar' => 'clientes', 'kit' => 'kits', 'arquivo' => 'site', 'versao' => 'evolucao'][$p] ?? $p;
 ob_start();
 
 switch ($p) {
+case 'kits': case 'kit':
+    kits_tela($p);
+    break;
+case 'config': case 'sistema': case 'ia': case 'importar':
+    require __DIR__ . '/telas_modulos.php';
+    break;
 default:
 case 'painel':
     $porStatus = array_fill_keys(STATUS, 0);
     foreach (db()->query('SELECT status, COUNT(*) n FROM clientes GROUP BY status') as $r) $porStatus[$r['status']] = (int)$r['n'];
     $prop = db()->query("SELECT COUNT(*) n, COALESCE(SUM(valor_proposta),0) s FROM clientes WHERE status='Proposta'")->fetch();
     $ativos = db()->query("SELECT COUNT(*) n, COALESCE(SUM(valor_contrato),0) s FROM clientes WHERE status='Ativo'")->fetch();
-    $vence = db()->query("SELECT id,nome,fim FROM clientes WHERE status='Ativo' AND fim BETWEEN date('now','localtime') AND date('now','localtime','+30 day') ORDER BY fim")->fetchAll();
+    $vence = db()->query("SELECT id,nome,fim FROM clientes WHERE status='Ativo' AND fim BETWEEN date('now','localtime') AND date('now','localtime','+' || " . (int)cfg('dias_vencimento') . " || ' day') ORDER BY fim")->fetchAll();
     $passos = db()->query("SELECT id,nome,status,proximos_passos FROM clientes WHERE proximos_passos IS NOT NULL AND status IN ('Lead','Proposta','Ativo') ORDER BY atualizado_em DESC LIMIT 8")->fetchAll();
     $ult = db()->query('SELECT * FROM eventos ORDER BY id DESC LIMIT 12')->fetchAll();
     $total = array_sum($porStatus) ?: 1;
     echo '<h1>Painel</h1><div class="cards">';
     echo '<a class="card" href="./?p=clientes&status=Proposta"><span>Propostas em aberto</span><b>' . $prop['n'] . '</b><small>' . brl($prop['s']) . '</small></a>';
     echo '<a class="card" href="./?p=clientes&status=Ativo"><span>Contratos ativos</span><b>' . $ativos['n'] . '</b><small>' . brl($ativos['s']) . '</small></a>';
-    echo '<div class="card"><span>Vencem em 30 dias</span><b>' . count($vence) . '</b><small>contratos ativos</small></div>';
+    echo '<div class="card"><span>Vencem em ' . cfg('dias_vencimento') . ' dias</span><b>' . count($vence) . '</b><small>contratos ativos</small></div>';
     echo '<a class="card" href="./?p=clientes"><span>Clientes</span><b>' . array_sum($porStatus) . '</b><small>no total</small></a></div>';
     echo '<div class="grade"><section><h2>Funil</h2>';
     foreach ($porStatus as $s => $n)
         echo '<a class="barra" href="./?p=clientes&status=' . urlencode($s) . '"><span>' . h($s) . '</span><i style="width:' . round($n / $total * 100) . '%"></i><b>' . $n . '</b></a>';
     echo '</section><section><h2>Vencimentos próximos</h2>';
-    echo $vence ? '<ul class="lista">' . implode('', array_map(fn($c) => '<li><a href="./?p=cliente&id=' . $c['id'] . '">' . h($c['nome']) . '</a><span>' . dtbr($c['fim']) . '</span></li>', $vence)) . '</ul>' : '<p class="vazio">Nenhum nos próximos 30 dias.</p>';
+    echo $vence ? '<ul class="lista">' . implode('', array_map(fn($c) => '<li><a href="./?p=cliente&id=' . $c['id'] . '">' . h($c['nome']) . '</a><span>' . dtbr($c['fim']) . '</span></li>', $vence)) . '</ul>' : '<p class="vazio">Nenhum nos próximos ' . cfg('dias_vencimento') . ' dias.</p>';
     echo '<h2>Próximos passos</h2>';
     echo $passos ? '<ul class="lista">' . implode('', array_map(fn($c) => '<li><a href="./?p=cliente&id=' . $c['id'] . '">' . h($c['nome']) . '</a><span class="tag">' . h($c['status']) . '</span><p>' . h($c['proximos_passos']) . '</p></li>', $passos)) . '</ul>' : '<p class="vazio">Sem pendências registradas.</p>';
     echo '</section></div><section><h2>Últimas atividades</h2>' . linha_tempo($ult) . '</section>';
@@ -175,7 +192,7 @@ case 'clientes':
     if (in_array($st, STATUS, true)) { $w[] = 'status=?'; $a[] = $st; }
     $s = db()->prepare('SELECT * FROM clientes' . ($w ? ' WHERE ' . implode(' AND ', $w) : '') . ' ORDER BY atualizado_em DESC');
     $s->execute($a); $lista = $s->fetchAll();
-    echo '<div class="topo"><h1>Clientes</h1><a class="btn" href="./?p=cliente">+ Novo cliente</a></div>';
+    echo '<div class="topo"><h1>Clientes</h1><span><a class="btn sec" href="./?p=importar">Importar pedido do site</a> <a class="btn" href="./?p=cliente">+ Novo cliente</a></span></div>';
     echo '<form class="filtro"><input type="hidden" name="p" value="clientes"><input name="q" value="' . h($q) . '" placeholder="Buscar por nome, documento, contato, cidade, serviço">';
     echo '<select name="status"><option value="">Todos os status</option>' . opcoes(STATUS, $st) . '</select><button>Filtrar</button></form>';
     if (!$lista) { echo '<p class="vazio">Nenhum cliente encontrado.</p>'; break; }
@@ -195,8 +212,8 @@ case 'cliente':
     $grupos = [
         'Identificação' => [['nome', 'Nome ou razão social *'], ['documento', 'CPF/CNPJ'], ['segmento', 'Segmento'], ['porte', 'Porte']],
         'Contato' => [['responsavel', 'Responsável'], ['telefone', 'Telefone/WhatsApp'], ['email', 'E-mail', 'email'], ['cidade', 'Cidade'], ['uf', 'UF']],
-        'Comercial' => [['status', 'Status', STATUS], ['origem', 'Origem', ORIGENS], ['valor_proposta', 'Valor da proposta (R$)'], ['valor_contrato', 'Valor do contrato (R$)']],
-        'Projeto' => [['servico', 'Serviço contratado'], ['inicio', 'Início', 'date'], ['fim', 'Fim', 'date'], ['proximos_passos', 'Próximos passos', 'area']],
+        'Comercial' => [['status', 'Status', STATUS], ['origem', 'Origem', ORIGENS], ['investimento', 'Investimento informado pelo cliente'], ['valor_proposta', 'Valor da proposta (R$)'], ['valor_contrato', 'Valor do contrato (R$)']],
+        'Projeto' => [['servico', 'Serviço contratado', 'servico'], ['inicio', 'Início', 'date'], ['fim', 'Fim', 'date'], ['briefing', 'Briefing (imóvel, ambientes, estilo, quem vai usar)', 'area'], ['proximos_passos', 'Próximos passos', 'area']],
     ];
     foreach ($grupos as $g => $cs) {
         echo "<fieldset><legend>$g</legend>";
@@ -205,6 +222,7 @@ case 'cliente':
             if (in_array($n, ['valor_proposta', 'valor_contrato'], true) && $val !== '' && $val !== null) $val = number_format((float)$val, 2, ',', '.');
             echo '<label' . ($t === 'area' ? ' class="largo"' : '') . '><span>' . $rot . '</span>';
             if (is_array($t)) echo '<select name="' . $n . '"><option value=""></option>' . opcoes($t, (string)$val) . '</select>';
+            elseif ($t === 'servico') echo '<input name="servico" list="servicos" value="' . h((string)$val) . '"><datalist id="servicos">' . implode('', array_map(fn($s) => '<option value="' . h($s['nome']) . '">', servicos())) . '</datalist>';
             elseif ($t === 'area') echo '<textarea name="' . $n . '" rows="3">' . h((string)$val) . '</textarea>';
             else echo '<input type="' . $t . '" name="' . $n . '" value="' . h((string)$val) . '"' . ($n === 'nome' ? ' required' : '') . ($n === 'uf' ? ' maxlength="2"' : '') . '>';
             echo '</label>';
@@ -213,6 +231,7 @@ case 'cliente':
     }
     echo '<div class="acoes"><button class="btn">Salvar</button></div></form>';
     if (!$id) break;
+    echo '<p class="acoes"><a class="btn sec" href="./?p=ia&tarefa=lead&cliente_id=' . $id . '">✦ Redigir mensagem com o Assistente IA</a></p>';
     echo '<form method="post" action="./?p=cliente_excluir" onsubmit="return confirm(\'Excluir este cliente e todo o histórico?\')" class="excluir">' . csrf_campo() . '<input type="hidden" name="id" value="' . $id . '"><button class="perigo">Excluir cliente</button></form>';
     echo '<section><h2>Histórico de atendimentos</h2>';
     echo '<form method="post" enctype="multipart/form-data" action="./?p=atendimento" class="novo-atend">' . csrf_campo() . '<input type="hidden" name="cliente_id" value="' . $id . '">';
