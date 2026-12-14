@@ -81,6 +81,16 @@ case 'usuario':
     evento('Usuários', $novo ? 'Criou' : 'Editou', $nome . ($senha !== '' ? ' (senha definida)' : '') . ($d['disabled'] ? ' (desativado)' : ''));
     ir('p=usuarios', 'Usuário salvo. O Authelia aplica em até alguns segundos.');
 
+case 'resetar_senha':
+    $us = usuarios_ler(); $nome = (string)($_POST['usuario'] ?? '');
+    if (!isset($us[$nome])) ir('p=usuarios', 'Usuário não encontrado.');
+    $alfa = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+    $temp = ''; for ($i = 0; $i < 12; $i++) $temp .= $alfa[random_int(0, strlen($alfa) - 1)];
+    $us[$nome]['password'] = password_hash($temp, PASSWORD_ARGON2ID);
+    usuarios_gravar($us);
+    evento('Usuários', 'Resetou senha', $nome);
+    ir('p=usuarios&u=' . urlencode($nome), "Senha temporária de $nome: $temp — anote agora (não aparece de novo). A pessoa pode trocá-la em “Esqueceu a senha?”.");
+
 case 'arquivo':
     $rel = (string)$_POST['arquivo'];
     $f = caminho_site($rel);
@@ -228,6 +238,7 @@ case 'usuarios':
     echo '<label class="check"><input type="checkbox" name="admin"' . (!$d || in_array(GRUPO_ADMIN, $d['groups'], true) ? ($d ? ' checked' : '') : '') . '> Administrador (acessa este painel)</label>';
     echo '<label class="check"><input type="checkbox" name="desativado"' . (($d['disabled'] ?? false) ? ' checked' : '') . '> Desativado (bloqueia o login)</label>';
     echo '</fieldset><div class="acoes"><button class="btn">Salvar usuário</button>' . ($d ? ' <a href="./?p=usuarios">Cancelar</a>' : '') . '</div></form>';
+    if ($d) echo '<form method="post" action="./?p=resetar_senha" onsubmit="return confirm(\'Gerar uma senha temporária para ' . h($sel) . '? A senha atual deixa de valer.\')">' . csrf_campo() . '<input type="hidden" name="usuario" value="' . h($sel) . '"><button class="perigo">Resetar senha (gerar temporária)</button></form>';
     break;
 
 case 'site':

@@ -16,7 +16,7 @@ Navegador ─► Caddy (borda-caddy) ─► forward_auth ─► Authelia (login)
 |---|---|---|
 | Painel | propostas abertas, contratos ativos, vencimentos em 30 dias, funil por status, próximos passos, últimas atividades | `clientes`, `eventos` |
 | Clientes | cadastro, busca, filtro por status, histórico de atendimentos com anexo (até 15 MB) | `clientes`, `atendimentos`, pasta `anexos/` |
-| Usuários | criar, editar, desativar, trocar senha, perfil administrador | `/srv/authelia/config/users.yml` |
+| Usuários | criar, editar, desativar, trocar senha, resetar senha (gera temporária de 12 caracteres, mostrada uma vez), perfil administrador | `/srv/authelia/config/users.yml` |
 | Conteúdo do site | editar HTML/CSS/JS do site, enviar imagens | `public/`, tabela `versoes` |
 | Evolução | linha do tempo de todas as ações; versões do site com diferença linha a linha e restauração | `eventos`, `versoes` |
 
