@@ -84,6 +84,9 @@ Tabelas novas: `config(chave, valor, atualizado_em, autor)`; `ia_uso(id, quando,
 - **Reverter uma página:** Evolução → versão → "Restaurar esta versão"
 - **Voltar o Caddy:** `cp /srv/borda/sites/cantin.caddy.bak-<data> /srv/borda/sites/cantin.caddy` e depois `docker exec borda-caddy caddy reload --config /etc/caddy/Caddyfile`
 
+## 6.0 Configuração inicial do negócio (script)
+`bash deploy/configurar-negocio.sh <whatsapp 55DDDNÚMERO> <instagram> [--aplicar]` — sem `--aplicar` mostra a prévia. Grava `neg_whatsapp`/`neg_instagram`, troca `[SEU @]` por `@instagram` no site (guarda a versão anterior), cria o rascunho do ambiente pronto “Sala compacta (apartamento de 45 m²)” se não existir e confere a chave da API sem exibi-la. Idempotente; tudo fica em Evolução com autor “script configurar-negocio”.
+
 ## 6.1 Chave da API do Assistente IA
 
 Cadastrar (na VPS, sem a chave aparecer na tela nem no histórico):
@@ -95,6 +98,7 @@ O painel lê o arquivo a cada pedido; não precisa reiniciar. Custo controlado p
 - `admin/index.php`: ações (POST) e telas (Painel, Clientes, Cliente, Usuários, Conteúdo, Arquivo, Versão, Evolução), linha do tempo e diferença por LCS.
 - `admin/assets/admin.css`: layout com menu lateral, responsivo.
 - `deploy/instalar-admin.sh`: instalação idempotente na VPS.
+- `deploy/configurar-negocio.sh` + `configurar-negocio.php`: configuração inicial do negócio (prévia/aplicar), roda dentro do contêiner com as funções do painel.
 - `admin/modulos.php`: parâmetros (`config`), paleta e contraste WCAG, localizar/substituir, marcadores, leitura do pedido do site, Assistente IA (SDK oficial), verificações e cópia de segurança.
 - `admin/acoes_modulos.php` / `admin/telas_modulos.php`: ações e telas de Configurações, Sistema, Importar pedido e Assistente IA.
 - `admin/kits.php`: Ambientes prontos (modelos, itens, publicação de `public/ambientes/`).
