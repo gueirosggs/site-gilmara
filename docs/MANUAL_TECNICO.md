@@ -37,7 +37,7 @@ Navegador ─► Caddy (borda-caddy) ─► forward_auth ─► Authelia (login)
 | `ia_modelo` | Configurações → Parâmetros | `claude-opus-5-5` (opções: `claude-sonnet-5-5`, `claude-haiku-5-5`) | modelo do Assistente IA |
 | `ia_esforco` | Configurações → Parâmetros | `medium` (`low`, `medium`, `high`) | profundidade de raciocínio/custo por pedido (`output_config.effort`) |
 | `ia_limite_mes` | Configurações → Parâmetros | 300 (0 desliga) | pedidos ao assistente por mês civil; trava de custo |
-| `neg_nome`, `neg_profissao`, `neg_area` | Configurações → Dados do negócio | Gilmara Rossetto / Designer de Interiores / Santos e região | usados no prompt do assistente e nas páginas de Ambientes prontos |
+| `neg_nome`, `neg_profissao`, `neg_area` | Configurações → Dados do negócio | Gilmara Rossetto / Designer de Interiores / (vazio: área não entra no prompt; o assistente marca [A CONFIRMAR]) | usados no prompt do assistente e nas páginas de Ambientes prontos |
 | `neg_whatsapp` | Configurações → Dados do negócio | vazio; formato `55DDDNÚMERO` validado | botões de WhatsApp das páginas `/ambientes/` |
 | `neg_instagram`, `neg_email`, `neg_horario` | Configurações → Dados do negócio | vazio | dados de contato; ao mudar, o painel oferece substituir o valor antigo no site |
 | `servicos` | Configurações → Serviços | 5 serviços, sem preço | uma linha `Nome \| preço base`; sugestões no cliente; o assistente só cita preços daqui |

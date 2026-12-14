@@ -132,7 +132,7 @@ case 'ia':
         echo '<p class="ajuda largo">São enviados à API o primeiro nome, o briefing, o investimento e os 5 últimos atendimentos deste cliente (sem telefone, e-mail ou documento).</p>';
         break;
     case 'projeto':
-        echo $i('ambiente', 'Ambiente / imóvel', 'Ex.: apartamento compacto, sala e cozinha integradas') . $i('metragem', 'Metragem', 'Ex.: 45 m²') . $i('local', 'Cidade / bairro', 'Ex.: Santos, Gonzaga')
+        echo $i('ambiente', 'Ambiente / imóvel', 'Ex.: apartamento compacto, sala e cozinha integradas') . $i('metragem', 'Metragem', 'Ex.: 45 m²') . $i('local', 'Cidade / bairro', 'Ex.: cidade, bairro')
             . $i('perfil', 'Quem mora', 'Ex.: casal jovem com um gato') . $i('estilo', 'Estilo', 'Ex.: contemporâneo aconchegante')
             . $t('desafio', 'Desafio do projeto', 2, 'Ex.: pouca circulação e falta de armazenamento')
             . $t('solucoes', 'Soluções adotadas', 3, 'Ex.: marcenaria sob medida, mesa extensível, espelho para ampliar')

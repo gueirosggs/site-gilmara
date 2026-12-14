@@ -1,5 +1,5 @@
 #!/bin/bash
-# Uso: bash deploy/configurar-negocio.sh <whatsapp 55DDDNUMERO> <instagram> [--aplicar]
+# Uso: bash deploy/configurar-negocio.sh <whatsapp 55DDDNUMERO> <instagram ou -> [--aplicar]
 # Sem --aplicar mostra só a prévia. Depois confere a chave da API (sem exibi-la).
 cd "$(dirname "$0")" || exit 1
 docker exec -i -u www-data gilmara-admin php -- "$@" < configurar-negocio.php

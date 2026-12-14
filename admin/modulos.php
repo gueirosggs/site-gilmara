@@ -5,7 +5,7 @@ declare(strict_types=1);
 
 /* ---------- Parâmetros (tabela config; valores padrão abaixo) ---------- */
 const PARAM_PADRAO = [
-    'neg_nome' => 'Gilmara Rossetto', 'neg_profissao' => 'Designer de Interiores', 'neg_area' => 'Santos e região',
+    'neg_nome' => 'Gilmara Rossetto', 'neg_profissao' => 'Designer de Interiores', 'neg_area' => '',
     'neg_whatsapp' => '', 'neg_instagram' => '', 'neg_email' => '', 'neg_horario' => '',
     'senha_min' => '10', 'anexo_mb' => '15', 'dias_vencimento' => '30',
     'ia_modelo' => 'claude-opus-5-5', 'ia_esforco' => 'medium', 'ia_limite_mes' => '300',
@@ -151,7 +151,7 @@ const IA_TAREFAS = [
 ];
 function ia_sistema(): string {
     $sv = implode('; ', array_map(fn($s) => $s['nome'] . ($s['preco'] !== '' ? ' (a partir de ' . $s['preco'] . ')' : ''), servicos()));
-    return 'Você é o assistente de escrita de ' . cfg('neg_nome') . ', ' . cfg('neg_profissao') . ', que atende em ' . cfg('neg_area') . '. '
+    return 'Você é o assistente de escrita de ' . cfg('neg_nome') . ', ' . cfg('neg_profissao') . (cfg('neg_area') !== '' ? ', que atende em ' . cfg('neg_area') : '') . '. Se precisar citar cidade ou região de atendimento e ela não estiver aqui, escreva [A CONFIRMAR: área de atendimento]. '
         . 'Serviços oferecidos: ' . $sv . ".\n"
         . "Regras:\n- Escreva em português do Brasil, tom sofisticado, acolhedor e direto, sem exageros nem clichês.\n"
         . "- Nunca invente fatos (metragens, prazos, preços, prêmios, clientes, depoimentos, formação). Quando faltar um dado, escreva [A CONFIRMAR: o que falta].\n"
