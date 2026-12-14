@@ -119,9 +119,19 @@ function usuarios_gravar(array $u): void {
 /* Usuário vem do Authelia (Remote-User); o grupo é conferido no próprio arquivo, não no cabeçalho. */
 function exigir_admin(): string {
     $u = $_SERVER['HTTP_REMOTE_USER'] ?? '';
-    $todos = usuarios_ler();
-    if ($u === '' || !isset($todos[$u]) || $todos[$u]['disabled'] || !in_array(GRUPO_ADMIN, $todos[$u]['groups'], true)) {
-        http_response_code(403); exit('Acesso restrito a administradores.');
+    $motivo = '';
+    if ($u === '') $motivo = 'o login não informou o usuário (cabeçalho Remote-User ausente).';
+    elseif (!is_readable(USERS_YML)) $motivo = 'o painel não consegue ler o arquivo de usuários.';
+    else {
+        $todos = usuarios_ler();
+        if (!isset($todos[$u])) $motivo = "o usuário \"$u\" não está no arquivo de usuários.";
+        elseif ($todos[$u]['disabled']) $motivo = "o usuário \"$u\" está desativado.";
+        elseif (!in_array(GRUPO_ADMIN, $todos[$u]['groups'], true)) $motivo = "o usuário \"$u\" não está no grupo " . GRUPO_ADMIN . '.';
+    }
+    if ($motivo !== '') {
+        error_log("painel 403: $motivo");
+        http_response_code(403);
+        exit('Acesso restrito a administradores. Motivo: ' . htmlspecialchars($motivo, ENT_QUOTES, 'UTF-8'));
     }
     return $u;
 }

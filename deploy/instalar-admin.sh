@@ -10,6 +10,7 @@ TS=$(date +%F-%H%M%S)
 
 echo "== 1. Pastas e permissões (www-data = 33)"
 mkdir -p $R/dados_admin
+chmod -R a+rX $R/admin   # umask da VPS (077) deixa o código ilegível para o Apache
 chown -R 33:33 $R/dados_admin $R/public
 
 echo "== 2. Usuário '$U' no grupo admins (arquivo do Authelia)"
