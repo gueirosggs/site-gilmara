@@ -332,8 +332,8 @@ function diferencas(string $a, string $b): string {
 ?><!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>Administração — <?= h($menu[$ativo] ?? 'Painel') ?></title>
-<link rel="stylesheet" href="assets/admin.css"></head>
-<body><aside><div class="marca">Gilmara Rossetto<small>Administração</small></div><nav>
+<link rel="icon" href="/favicon.svg"><style><?= identidade_css() ?></style><link rel="stylesheet" href="assets/admin.css"></head>
+<body><aside><a class="marca" href="./?p=painel"><img src="/favicon.svg" alt=""><span>Gilmara Rossetto<small>Administração</small></span></a><nav>
 <?php foreach ($menu as $k => $r) echo '<a href="./?p=' . $k . '"' . ($ativo === $k ? ' class="on"' : '') . '>' . $r . '</a>'; ?>
 </nav><div class="rodape"><a href="/" target="_blank">Ver site ↗</a><span><?= h($USUARIO) ?></span><a href="https://auth.ggconsultoria.org/logout">Sair</a></div></aside>
 <main><?php if ($flash) echo '<div class="flash">' . h($flash) . '</div>'; echo $conteudo; ?></main></body></html>

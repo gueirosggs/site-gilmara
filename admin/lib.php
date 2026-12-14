@@ -152,3 +152,11 @@ function guardar_versao(string $rel, string $nota): void {
     if (is_file($f)) db()->prepare('INSERT INTO versoes(arquivo,conteudo,autor,nota,quando) VALUES(?,?,?,?,?)')
         ->execute([$rel, file_get_contents($f), $GLOBALS['USUARIO'] ?? '?', $nota, agora()]);
 }
+
+/* Identidade visual do site: devolve o bloco :root de css/site.css (só variáveis --nome: valor) para o painel usar as mesmas cores e fontes. */
+function identidade_css(): string {
+    $css = @file_get_contents(SITE_DIR . '/css/site.css') ?: '';
+    if (!preg_match('/:root\s*\{([^}]*)\}/', $css, $m)) return '';
+    preg_match_all('/(--[a-z0-9-]+)\s*:\s*([^;{}<>]+);?/i', $m[1], $v, PREG_SET_ORDER);
+    return ':root{' . implode('', array_map(fn($x) => $x[1] . ':' . trim($x[2]) . ';', $v)) . '}';
+}
